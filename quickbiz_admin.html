@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QuickBiz Admin Dashboard</title>
+<style>
+:root{font-family:Inter,Arial,sans-serif;color:#17243a;background:#f4f7fb}
+*{box-sizing:border-box}body{margin:0}.top{background:#132238;color:white;padding:22px max(20px,calc((100% - 1100px)/2));display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
+.top h1{font-size:22px;margin:0}.top p{margin:5px 0 0;color:#c5d1e0;font-size:13px}
+main{max-width:1100px;margin:28px auto;padding:0 18px}.notice{background:#fff7e8;border:1px solid #f2d29b;color:#805315;padding:13px 15px;border-radius:12px;font-size:13px;line-height:1.55;margin-bottom:18px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin:18px 0}
+.card{background:white;border:1px solid #e2e8f0;border-radius:14px;padding:18px;box-shadow:0 3px 12px #10233a08}
+.label{font-size:12px;color:#68778d}.num{font-size:30px;font-weight:750;margin-top:8px}.muted{font-size:12px;color:#8290a3;margin-top:5px}
+h2{font-size:18px;margin:0 0 14px}.section{margin-top:18px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:block;font-size:12px;color:#526176;margin:0 0 6px}
+input,select{width:100%;padding:11px;border:1px solid #ccd6e2;border-radius:9px;font:inherit;background:white}
+button{border:0;border-radius:9px;padding:11px 15px;background:#2463eb;color:white;font-weight:650;cursor:pointer}
+button.secondary{background:#eaf0f8;color:#24364f}button.danger{background:#fff0f0;color:#a12c2c}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:11px 8px;border-bottom:1px solid #edf1f5;vertical-align:top}th{color:#66758a;font-weight:650}
+.status{display:inline-block;padding:4px 8px;border-radius:20px;background:#fff2d8;color:#805315;font-size:11px}
+.empty{color:#8390a2;text-align:center;padding:24px}
+@media(max-width:620px){.grid{grid-template-columns:1fr}table{display:block;overflow-x:auto}}
+</style>
+</head>
+<body>
+<header class="top"><div><h1>QuickBiz Admin</h1><p>Owner workspace · prototype</p></div><span style="font-size:12px;color:#c5d1e0">Admin dashboard</span></header>
+<main>
+<div class="notice"><strong>Prototype limitation:</strong> this page is not connected to the customer website or a shared database. Visitor counts are not being collected, and customer payment requests will not appear here automatically. Entries added below are saved only in this browser. Do not use this as a secure production admin panel.</div>
+
+<div class="stats">
+  <div class="card"><div class="label">Website visitors</div><div class="num">—</div><div class="muted">Connect analytics to measure real visits</div></div>
+  <div class="card"><div class="label">Payment requests</div><div class="num" id="requestCount">0</div><div class="muted">Requests you manually enter below</div></div>
+  <div class="card"><div class="label">Approved customers</div><div class="num" id="approvedCount">0</div><div class="muted">Locally marked as approved</div></div>
+  <div class="card"><div class="label">Confirmed revenue</div><div class="num" id="revenue">₹0</div><div class="muted">Only amounts you mark approved</div></div>
+</div>
+
+<section class="card section">
+<h2>Add a payment request</h2>
+<p class="muted" style="margin:0 0 15px">After checking your FamApp transaction history, enter the customer's details here.</p>
+<form id="requestForm">
+<div class="grid">
+<div><label for="name">Customer name</label><input id="name" required placeholder="Customer name"></div>
+<div><label for="email">Customer email</label><input id="email" type="email" required placeholder="name@example.com"></div>
+<div><label for="plan">Plan</label><select id="plan"><option>Premium monthly</option><option>Premium yearly</option></select></div>
+<div><label for="amount">Amount received (₹)</label><input id="amount" type="number" min="1" step="1" required placeholder="e.g. 199"></div>
+<div style="grid-column:1/-1"><label for="reference">UPI reference ID</label><input id="reference" required placeholder="Transaction reference"></div>
+</div>
+<div class="actions"><button type="submit">Save request</button></div>
+</form>
+</section>
+
+<section class="card section">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">Payment requests</h2><button class="secondary" id="exportBtn" type="button">Export CSV</button></div>
+<div style="overflow-x:auto;margin-top:12px">
+<table><thead><tr><th>Customer</th><th>Plan</th><th>Amount</th><th>Reference</th><th>Status</th><th>Action</th></tr></thead>
+<tbody id="requestRows"><tr><td colspan="6" class="empty">No requests added yet.</td></tr></tbody></table>
+</div>
+</section>
+<div class="muted" style="padding:18px 2px">QuickBiz Admin prototype · Keep customer information private. Never store UPI PINs or OTPs.</div>
+</main>
+<script>
+(() => {
+ const KEY='quickbiz_admin_demo_requests_v1';
+ const $=id=>document.getElementById(id);
+ let requests=[];
+ try { requests=JSON.parse(localStorage.getItem(KEY)||'[]'); if(!Array.isArray(requests)) requests=[]; } catch(e) { requests=[]; }
+ const save=()=>{ try{localStorage.setItem(KEY,JSON.stringify(requests));}catch(e){alert('Could not save in this browser.');} render(); };
+ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ function render(){
+   $('requestCount').textContent=requests.length;
+   const approved=requests.filter(x=>x.status==='Approved');
+   $('approvedCount').textContent=approved.length;
+   $('revenue').textContent='₹'+approved.reduce((sum,x)=>sum+(Number(x.amount)||0),0).toLocaleString('en-IN');
+   $('requestRows').innerHTML=requests.length?requests.map((x,i)=>`<tr>
+     <td>${esc(x.name)}<br><span class="muted">${esc(x.email)}</span></td>
+     <td>${esc(x.plan)}</td><td>₹${Number(x.amount).toLocaleString('en-IN')}</td>
+     <td>${esc(x.reference)}</td><td><span class="status">${esc(x.status)}</span></td>
+     <td><div class="actions" style="margin:0"><button type="button" data-approve="${i}" ${x.status==='Approved'?'disabled':''}>Approve</button><button class="danger" type="button" data-delete="${i}">Delete</button></div></td>
+   </tr>`).join(''):'<tr><td colspan="6" class="empty">No requests added yet.</td></tr>';
+ }
+ $('requestForm').addEventListener('submit',e=>{
+   e.preventDefault();
+   requests.unshift({name:$('name').value.trim(),email:$('email').value.trim(),plan:$('plan').value,amount:Number($('amount').value),reference:$('reference').value.trim(),status:'Pending',createdAt:new Date().toISOString()});
+   e.target.reset();save();
+ });
+ $('requestRows').addEventListener('click',e=>{
+   const a=e.target.closest('[data-approve]'); const d=e.target.closest('[data-delete]');
+   if(a){const i=Number(a.dataset.approve);if(requests[i]&&confirm('Have you independently confirmed this payment in FamApp? Only approve after checking the credited transaction.')){requests[i].status='Approved';save();}}
+   if(d){const i=Number(d.dataset.delete);if(requests[i]&&confirm('Delete this local record?')){requests.splice(i,1);save();}}
+ });
+ $('exportBtn').addEventListener('click',()=>{
+   const rows=[['Name','Email','Plan','Amount INR','UPI reference','Status'],...requests.map(x=>[x.name,x.email,x.plan,x.amount,x.reference,x.status])];
+   const csv=rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');
+   const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='quickbiz-payment-requests.csv';a.click();URL.revokeObjectURL(url);
+ });
+ render();
+})();
+</script>
+</body>
+</html>

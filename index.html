@@ -16,6 +16,15 @@
   </style>
 </head>
 <body>
+<div class="card" id="accountBox">
+  <h2>QuickBiz Account</h2>
+  <input id="accountEmail" type="email" placeholder="Email">
+  <input id="accountPassword" type="password" placeholder="Password">
+  <button onclick="signUp()">Create Account</button>
+  <button onclick="signIn()">Login</button>
+  <button onclick="signOut()">Logout</button>
+  <p id="accountMessage"></p>
+</div>
   <div class="card">
     <h1>QuickBiz</h1>
     <p>Submit your payment request below.</p>
@@ -36,6 +45,32 @@
     const SUPABASE_KEY = "sb_publishable_w1U4m_r7M_rSb5rPKbMsAA_IBr_Cv1f";
 
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    async function signUp() {
+  const email = document.getElementById("accountEmail").value;
+  const password = document.getElementById("accountPassword").value;
+
+  const { error } = await db.auth.signUp({ email, password });
+
+  document.getElementById("accountMessage").textContent =
+    error ? error.message : "Account created! Check your email if confirmation is required.";
+}
+
+async function signIn() {
+  const email = document.getElementById("accountEmail").value;
+  const password = document.getElementById("accountPassword").value;
+
+  const { error } = await db.auth.signInWithPassword({ email, password });
+
+  document.getElementById("accountMessage").textContent =
+    error ? error.message : "Logged in successfully!";
+}
+
+async function signOut() {
+  const { error } = await db.auth.signOut();
+
+  document.getElementById("accountMessage").textContent =
+    error ? error.message : "Logged out!";
+}
 
     document.getElementById("paymentForm").addEventListener("submit", async (e) => {
       e.preventDefault();

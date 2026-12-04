@@ -35,6 +35,7 @@ button{padding:11px 16px;border:0;border-radius:7px;background:#2563eb;color:whi
 <h2>Admin Login</h2>
 <input id="email" type="email" placeholder="Admin email">
 <input id="password" type="password" placeholder="Password">
+  <button onclick="forgotPassword()">Forgot Password?</button>
 <button id="loginBtn" onclick="loginAdmin()">Login</button>
 <p id="message"></p>
 </div>
@@ -76,25 +77,37 @@ async function loginAdmin(){
   const message = document.getElementById("message");
 
   message.textContent = "Checking login...";
+const { data, error } = await db.auth.signInWithPassword({
+  email,
+  password
+});
 
-  const {data,error} = await db.auth.signInWithPassword({
-    email,
-    password
+if (error) {
+  message.textContent = error.message;
+  return;
+}
+
+if (data.user.id !== ADMIN_UID) {
+  await db.auth.signOut();
+  message.textContent = "Access denied. Not an admin account.";
+  return;
+}
+
+document.getElementById("login").classList.add("hidden");
+document.getElementById("dashboard").classList.remove("hidden");
+}
+
+async function forgotPassword() {
+  const email = prompt("Enter your admin email:");
+
+  if (!email) return;
+
+  const { error } = await db.auth.resetPasswordForEmail(email, {
+    redirectTo: "https://ssc999931-eng.github.io/quickbiz/"
   });
 
-  if(error){
-    message.textContent = error.message;
-    return;
-  }
-
-  if(data.user.id !== ADMIN_UID){
-    await db.auth.signOut();
-    message.textContent = "Access denied. Not an admin account.";
-    return;
-  }
-
-  document.getElementById("login").classList.add("hidden");
-  document.getElementById("dashboard").classList.remove("hidden");
+  alert(error ? error.message : "Password reset email sent!");
+}
 
   await loadRequests();
 }

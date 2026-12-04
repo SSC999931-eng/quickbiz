@@ -49,7 +49,7 @@
   const email = document.getElementById("accountEmail").value;
   const password = document.getElementById("accountPassword").value;
 
-  const { error } = await db.auth.signUp({ email, password });
+  const { error } = await db.auth.signUp({   email,   password,   options: {     emailRedirectTo: "https://ssc999931-eng.github.io/quickbiz/"   } });
 
   document.getElementById("accountMessage").textContent =
     error ? error.message : "Account created! Check your email if confirmation is required.";

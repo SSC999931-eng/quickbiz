@@ -82,9 +82,15 @@ async function signOut() {
       e.preventDefault();
 
       const message = document.getElementById("message");
-      message.textContent = "Submitting...";
+      message.textContent = "Submitting...";const { data: { user }, error: authError } = await db.auth.getUser();
 
-      const request = {user_id: (await db.auth.getUser()).data.user?.id,
+if (authError || !user) {
+  alert("Please login first!");
+  return;
+}
+
+const request = {
+  user_id: user.id,
         customer_name: document.getElementById("customer_name").value.trim(),
         email: document.getElementById("email").value.trim(),
         plan: document.getElementById("plan").value.trim(),

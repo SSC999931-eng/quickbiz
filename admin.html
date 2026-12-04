@@ -71,30 +71,34 @@ const db = window.supabase.createClient(
   SUPABASE_KEY
 );
 
+
 async function loginAdmin(){
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
   const message = document.getElementById("message");
 
   message.textContent = "Checking login...";
-const { data, error } = await db.auth.signInWithPassword({
-  email,
-  password
-});
 
-if (error) {
-  message.textContent = error.message;
-  return;
-}
+  const { data, error } = await db.auth.signInWithPassword({
+    email,
+    password
+  });
 
-if (data.user.id !== ADMIN_UID) {
-  await db.auth.signOut();
-  message.textContent = "Access denied. Not an admin account.";
-  return;
-}
+  if (error) {
+    message.textContent = error.message;
+    return;
+  }
 
-document.getElementById("login").classList.add("hidden");
-document.getElementById("dashboard").classList.remove("hidden");
+  if (data.user.id !== ADMIN_UID) {
+    await db.auth.signOut();
+    message.textContent = "Access denied. Not an admin account.";
+    return;
+  }
+
+  document.getElementById("login").classList.add("hidden");
+  document.getElementById("dashboard").classList.remove("hidden");
+
+  await loadRequests();
 }
 
 async function forgotPassword() {
@@ -107,9 +111,6 @@ async function forgotPassword() {
   });
 
   alert(error ? error.message : "Password reset email sent!");
-}
-
-  await loadRequests();
 }
 
 async function loadRequests(){

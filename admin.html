@@ -1,103 +1,214 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>QuickBiz Admin Dashboard</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
-:root{font-family:Inter,Arial,sans-serif;color:#17243a;background:#f4f7fb}
-*{box-sizing:border-box}body{margin:0}.top{background:#132238;color:white;padding:22px max(20px,calc((100% - 1100px)/2));display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
-.top h1{font-size:22px;margin:0}.top p{margin:5px 0 0;color:#c5d1e0;font-size:13px}
-main{max-width:1100px;margin:28px auto;padding:0 18px}.notice{background:#fff7e8;border:1px solid #f2d29b;color:#805315;padding:13px 15px;border-radius:12px;font-size:13px;line-height:1.55;margin-bottom:18px}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin:18px 0}
-.card{background:white;border:1px solid #e2e8f0;border-radius:14px;padding:18px;box-shadow:0 3px 12px #10233a08}
-.label{font-size:12px;color:#68778d}.num{font-size:30px;font-weight:750;margin-top:8px}.muted{font-size:12px;color:#8290a3;margin-top:5px}
-h2{font-size:18px;margin:0 0 14px}.section{margin-top:18px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-label{display:block;font-size:12px;color:#526176;margin:0 0 6px}
-input,select{width:100%;padding:11px;border:1px solid #ccd6e2;border-radius:9px;font:inherit;background:white}
-button{border:0;border-radius:9px;padding:11px 15px;background:#2463eb;color:white;font-weight:650;cursor:pointer}
-button.secondary{background:#eaf0f8;color:#24364f}button.danger{background:#fff0f0;color:#a12c2c}
-.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
-table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:11px 8px;border-bottom:1px solid #edf1f5;vertical-align:top}th{color:#66758a;font-weight:650}
-.status{display:inline-block;padding:4px 8px;border-radius:20px;background:#fff2d8;color:#805315;font-size:11px}
-.empty{color:#8390a2;text-align:center;padding:24px}
-@media(max-width:620px){.grid{grid-template-columns:1fr}table{display:block;overflow-x:auto}}
+*{box-sizing:border-box}
+body{margin:0;background:#101827;color:#fff;font-family:Arial,sans-serif;padding:25px}
+.container{max-width:950px;margin:auto}
+h1{color:#60a5fa}
+.card{background:#1e293b;padding:22px;border-radius:12px;margin:18px 0}
+input{width:100%;padding:13px;margin:8px 0;border:0;border-radius:7px;background:#334155;color:white}
+button{padding:11px 16px;border:0;border-radius:7px;background:#2563eb;color:white;cursor:pointer;margin:5px}
+.approve{background:#16a34a}
+.reject{background:#dc2626}
+.hidden{display:none}
+.item{padding:15px 0;border-bottom:1px solid #475569}
+.muted{color:#94a3b8;font-size:13px}
+#message{color:#fbbf24}
 </style>
 </head>
+
 <body>
-<header class="top"><div><h1>QuickBiz Admin</h1><p>Owner workspace · prototype</p></div><span style="font-size:12px;color:#c5d1e0">Admin dashboard</span></header>
-<main>
-<div class="notice"><strong>Prototype limitation:</strong> this page is not connected to the customer website or a shared database. Visitor counts are not being collected, and customer payment requests will not appear here automatically. Entries added below are saved only in this browser. Do not use this as a secure production admin panel.</div>
+<div class="container">
 
-<div class="stats">
-  <div class="card"><div class="label">Website visitors</div><div class="num">—</div><div class="muted">Connect analytics to measure real visits</div></div>
-  <div class="card"><div class="label">Payment requests</div><div class="num" id="requestCount">0</div><div class="muted">Requests you manually enter below</div></div>
-  <div class="card"><div class="label">Approved customers</div><div class="num" id="approvedCount">0</div><div class="muted">Locally marked as approved</div></div>
-  <div class="card"><div class="label">Confirmed revenue</div><div class="num" id="revenue">₹0</div><div class="muted">Only amounts you mark approved</div></div>
+<h1>QuickBiz Admin</h1>
+<p class="muted">Private payment management dashboard</p>
+
+<div class="card" id="login">
+<h2>Admin Login</h2>
+<input id="email" type="email" placeholder="Admin email">
+<input id="password" type="password" placeholder="Password">
+<button id="loginBtn" onclick="loginAdmin()">Login</button>
+<p id="message"></p>
 </div>
 
-<section class="card section">
-<h2>Add a payment request</h2>
-<p class="muted" style="margin:0 0 15px">After checking your FamApp transaction history, enter the customer's details here.</p>
-<form id="requestForm">
-<div class="grid">
-<div><label for="name">Customer name</label><input id="name" required placeholder="Customer name"></div>
-<div><label for="email">Customer email</label><input id="email" type="email" required placeholder="name@example.com"></div>
-<div><label for="plan">Plan</label><select id="plan"><option>Premium monthly</option><option>Premium yearly</option></select></div>
-<div><label for="amount">Amount received (₹)</label><input id="amount" type="number" min="1" step="1" required placeholder="e.g. 199"></div>
-<div style="grid-column:1/-1"><label for="reference">UPI reference ID</label><input id="reference" required placeholder="Transaction reference"></div>
-</div>
-<div class="actions"><button type="submit">Save request</button></div>
-</form>
-</section>
+<div id="dashboard" class="hidden">
 
-<section class="card section">
-<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">Payment requests</h2><button class="secondary" id="exportBtn" type="button">Export CSV</button></div>
-<div style="overflow-x:auto;margin-top:12px">
-<table><thead><tr><th>Customer</th><th>Plan</th><th>Amount</th><th>Reference</th><th>Status</th><th>Action</th></tr></thead>
-<tbody id="requestRows"><tr><td colspan="6" class="empty">No requests added yet.</td></tr></tbody></table>
+<div class="card">
+<h2>Dashboard Overview</h2>
+<p>Total requests: <b id="count">0</b></p>
+<p>Approved customers: <b id="approved">0</b></p>
+<p>Pending requests: <b id="pending">0</b></p>
+<p>Confirmed revenue: ₹<b id="revenue">0</b></p>
+<button onclick="loadRequests()">Refresh</button>
+<button onclick="logout()">Logout</button>
 </div>
-</section>
-<div class="muted" style="padding:18px 2px">QuickBiz Admin prototype · Keep customer information private. Never store UPI PINs or OTPs.</div>
-</main>
+
+<div class="card">
+<h2>Customer Payment Requests</h2>
+<div id="requests">Loading...</div>
+</div>
+
+</div>
+</div>
+
 <script>
-(() => {
- const KEY='quickbiz_admin_demo_requests_v1';
- const $=id=>document.getElementById(id);
- let requests=[];
- try { requests=JSON.parse(localStorage.getItem(KEY)||'[]'); if(!Array.isArray(requests)) requests=[]; } catch(e) { requests=[]; }
- const save=()=>{ try{localStorage.setItem(KEY,JSON.stringify(requests));}catch(e){alert('Could not save in this browser.');} render(); };
- const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- function render(){
-   $('requestCount').textContent=requests.length;
-   const approved=requests.filter(x=>x.status==='Approved');
-   $('approvedCount').textContent=approved.length;
-   $('revenue').textContent='₹'+approved.reduce((sum,x)=>sum+(Number(x.amount)||0),0).toLocaleString('en-IN');
-   $('requestRows').innerHTML=requests.length?requests.map((x,i)=>`<tr>
-     <td>${esc(x.name)}<br><span class="muted">${esc(x.email)}</span></td>
-     <td>${esc(x.plan)}</td><td>₹${Number(x.amount).toLocaleString('en-IN')}</td>
-     <td>${esc(x.reference)}</td><td><span class="status">${esc(x.status)}</span></td>
-     <td><div class="actions" style="margin:0"><button type="button" data-approve="${i}" ${x.status==='Approved'?'disabled':''}>Approve</button><button class="danger" type="button" data-delete="${i}">Delete</button></div></td>
-   </tr>`).join(''):'<tr><td colspan="6" class="empty">No requests added yet.</td></tr>';
- }
- $('requestForm').addEventListener('submit',e=>{
-   e.preventDefault();
-   requests.unshift({name:$('name').value.trim(),email:$('email').value.trim(),plan:$('plan').value,amount:Number($('amount').value),reference:$('reference').value.trim(),status:'Pending',createdAt:new Date().toISOString()});
-   e.target.reset();save();
- });
- $('requestRows').addEventListener('click',e=>{
-   const a=e.target.closest('[data-approve]'); const d=e.target.closest('[data-delete]');
-   if(a){const i=Number(a.dataset.approve);if(requests[i]&&confirm('Have you independently confirmed this payment in FamApp? Only approve after checking the credited transaction.')){requests[i].status='Approved';save();}}
-   if(d){const i=Number(d.dataset.delete);if(requests[i]&&confirm('Delete this local record?')){requests.splice(i,1);save();}}
- });
- $('exportBtn').addEventListener('click',()=>{
-   const rows=[['Name','Email','Plan','Amount INR','UPI reference','Status'],...requests.map(x=>[x.name,x.email,x.plan,x.amount,x.reference,x.status])];
-   const csv=rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');
-   const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='quickbiz-payment-requests.csv';a.click();URL.revokeObjectURL(url);
- });
- render();
-})();
+const SUPABASE_URL = "https://xplpwiizkbaquprizigz.supabase.co";
+const SUPABASE_KEY = "sb_publishable_w1U4m_r7M_rSb5rPKbMsAA_IBr_Cv1f";
+
+const ADMIN_UID = "67f2167f-9644-4e34-b6c0-6e2654993e3b";
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+async function loginAdmin(){
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+  const message = document.getElementById("message");
+
+  message.textContent = "Checking login...";
+
+  const {data,error} = await db.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  if(error){
+    message.textContent = error.message;
+    return;
+  }
+
+  if(data.user.id !== ADMIN_UID){
+    await db.auth.signOut();
+    message.textContent = "Access denied. Not an admin account.";
+    return;
+  }
+
+  document.getElementById("login").classList.add("hidden");
+  document.getElementById("dashboard").classList.remove("hidden");
+
+  await loadRequests();
+}
+
+async function loadRequests(){
+  const box = document.getElementById("requests");
+  box.textContent = "Loading requests...";
+
+  const {data,error} = await db
+    .from("payment_requests")
+    .select("*")
+    .order("created_at",{ascending:false});
+
+  if(error){
+    box.textContent = "Error: " + error.message;
+    return;
+  }
+
+  const total = data.length;
+  const approved = data.filter(x=>x.status==="approved");
+  const pending = data.filter(x=>x.status==="pending");
+
+  document.getElementById("count").textContent = total;
+  document.getElementById("approved").textContent = approved.length;
+  document.getElementById("pending").textContent = pending.length;
+
+  document.getElementById("revenue").textContent =
+    approved.reduce((sum,x)=>sum+Number(x.amount),0).toFixed(2);
+
+  box.innerHTML = "";
+
+  if(!total){
+    box.textContent = "No customer requests yet.";
+    return;
+  }
+
+  data.forEach(item=>{
+    const div = document.createElement("div");
+    div.className = "item";
+
+    const heading = document.createElement("h3");
+    heading.textContent = item.customer_name + " — ₹" + item.amount;
+
+    const details = document.createElement("p");
+    details.textContent = item.email + " | " + item.plan;
+
+    const reference = document.createElement("p");
+    reference.textContent = "UPI reference: " + item.upi_reference;
+
+    const status = document.createElement("p");
+    status.textContent = "Status: " + item.status;
+
+    div.append(heading,details,reference,status);
+
+    if(item.status==="pending"){
+      const approveBtn = document.createElement("button");
+      approveBtn.textContent = "Approve";
+      approveBtn.className = "approve";
+      approveBtn.onclick = ()=>updateRequest(item.id,"approved");
+
+      const rejectBtn = document.createElement("button");
+      rejectBtn.textContent = "Reject";
+      rejectBtn.className = "reject";
+      rejectBtn.onclick = ()=>updateRequest(item.id,"rejected");
+
+      div.append(approveBtn,rejectBtn);
+    }
+
+    box.appendChild(div);
+  });
+}
+
+async function updateRequest(id,status){
+  const confirmed = confirm(
+    "Have you checked the actual credited payment in FamApp? " +
+    "Only approve after verifying it."
+  );
+
+  if(!confirmed) return;
+
+  const {error} = await db
+    .from("payment_requests")
+    .update({status})
+    .eq("id",id);
+
+  if(error){
+    alert("Update failed: "+error.message);
+    return;
+  }
+
+  alert("Request updated!");
+  await loadRequests();
+}
+
+async function logout(){
+  await db.auth.signOut();
+  location.reload();
+}
+
+async function restoreSession(){
+  const {data} = await db.auth.getSession();
+  const user = data.session?.user;
+
+  if(user && user.id === ADMIN_UID){
+    document.getElementById("login").classList.add("hidden");
+    document.getElementById("dashboard").classList.remove("hidden");
+    await loadRequests();
+  }else if(user){
+    await db.auth.signOut();
+  }
+}
+
+restoreSession();
 </script>
 </body>
 </html>
+

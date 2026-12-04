@@ -107,7 +107,7 @@ async function forgotPassword() {
   if (!email) return;
 
   const { error } = await db.auth.resetPasswordForEmail(email, {
-    redirectTo: "https://ssc999931-eng.github.io/quickbiz/"
+    redirectTo: "https://ssc999931-eng.github.io/quickbiz/reset-password.html"
   });
 
   alert(error ? error.message : "Password reset email sent!");

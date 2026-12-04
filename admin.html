@@ -89,7 +89,10 @@ async function loginAdmin(){
     return;
   }
 
-  if (data.user.id !== ADMIN_UID) {
+message.textContent =
+  "Logged-in UID: " + data.user.id +
+  " | Admin UID: " + ADMIN_UID;
+return;
     await db.auth.signOut();
     message.textContent = "Access denied. Not an admin account.";
     return;

@@ -72,7 +72,8 @@ const db = window.supabase.createClient(
 );
 
 
-async function loginAdmin(){
+
+async function loginAdmin() {
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
   const message = document.getElementById("message");
@@ -89,10 +90,7 @@ async function loginAdmin(){
     return;
   }
 
-message.textContent =
-  "Logged-in UID: " + data.user.id +
-  " | Admin UID: " + ADMIN_UID;
-return;
+  if (data.user.id !== ADMIN_UID) {
     await db.auth.signOut();
     message.textContent = "Access denied. Not an admin account.";
     return;
